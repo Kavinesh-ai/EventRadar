@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --surface: #ffffff;
+      --canvas: #f5f7fb;
+      --accent: #315fe8;
+      --accent-soft: #eaf0ff;
+      --warning: #a45b00;
+      --danger: #b42318;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 1280px; margin: auto; padding: 26px 24px 48px; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 24px; }
+    h1 { margin: 0; font-size: 28px; letter-spacing: -.04em; }
+    .subhead { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .button { border: 1px solid var(--line); border-radius: 9px; background: white; padding: 9px 13px; color: var(--ink); font-weight: 600; }
+    .button.primary { border-color: var(--accent); background: var(--accent); color: white; }
+    .button.danger { color: var(--danger); }
+    .button:disabled { opacity: .6; cursor: wait; }
+    .statusbar { border: 1px solid var(--line); background: white; border-radius: 11px; padding: 12px 15px; color: var(--muted); font-size: 13px; margin-bottom: 19px; }
+    .statusbar.error { border-color: #fecaca; background: #fff7f6; color: var(--danger); }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 22px; }
+    .metric { background: white; border: 1px solid var(--line); border-radius: 12px; padding: 15px; min-height: 92px; }
+    .metric .label { font-size: 12px; color: var(--muted); }
+    .metric .value { display: block; font-size: 27px; font-weight: 700; margin-top: 8px; letter-spacing: -.04em; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .8fr); gap: 18px; align-items: start; }
+    .panel { border: 1px solid var(--line); background: var(--surface); border-radius: 13px; overflow: hidden; }
+    .panel-head { padding: 15px 17px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .panel-head h2 { font-size: 16px; margin: 0; }
+    .filters { display: flex; gap: 8px; }
+    .filters input, .filters select { min-width: 120px; border: 1px solid var(--line); background: white; border-radius: 8px; padding: 8px 10px; }
+    .event-list { padding: 7px 14px; }
+    .event { border-bottom: 1px solid #edf0f5; padding: 14px 3px; }
+    .event:last-child { border-bottom: 0; }
+    .event-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 15px; }
+    .event-name { font-weight: 700; font-size: 15px; }
+    .event-meta { color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.55; }
+    .badge { display: inline-flex; border-radius: 99px; padding: 4px 8px; background: var(--accent-soft); color: #2347b3; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .badge.warn { color: var(--warning); background: #fff4dc; }
+    .badge.neutral { background: #eef2f6; color: #536274; }
+    .event-actions { display: flex; gap: 7px; margin-top: 10px; }
+    .small { font-size: 12px; padding: 6px 9px; }
+    .side { display: grid; gap: 17px; }
+    .timeline, .logs { padding: 10px 16px 15px; }
+    .timeline-item, .log-item { padding: 10px 0; border-bottom: 1px solid #edf0f5; font-size: 12px; line-height: 1.5; }
+    .timeline-item:last-child, .log-item:last-child { border-bottom: 0; }
+    .timeline-item strong { display: block; font-size: 13px; }
+    .muted { color: var(--muted); }
+    .empty { color: var(--muted); font-size: 13px; padding: 22px 4px; text-align: center; }
+    .setting { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--muted); }
+    .setting input { accent-color: var(--accent); }
+    dialog { border: 0; border-radius: 14px; width: min(680px, calc(100vw - 28px)); padding: 0; box-shadow: 0 20px 70px #14213d33; }
+    dialog::backdrop { background: #17203366; }
+    .dialog-head, .dialog-foot { padding: 15px 20px; border-bottom: 1px solid var(--line); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; }
+    .dialog-head h2 { font-size: 17px; margin: 0; }
+    .dialog-body { padding: 18px 20px; max-height: 65vh; overflow: auto; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+    .field { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+    .field.full { grid-column: 1 / -1; }
+    .field input, .field select, .field textarea { border: 1px solid var(--line); border-radius: 8px; padding: 9px; color: var(--ink); width: 100%; }
+    .field textarea { min-height: 70px; resize: vertical; }
+    .dialog-foot { display: flex; justify-content: flex-end; gap: 9px; border-top: 1px solid var(--line); border-bottom: 0; }
+    .notice { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    @media (max-width: 980px) { .metrics { grid-template-columns: repeat(3, 1fr); } .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) {
+      .shell { padding: 20px 13px 36px; }
+      header { display: block; }
+      .actions { margin-top: 16px; }
+      .metrics { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .metric { padding: 12px; }
+      .panel-head { align-items: flex-start; flex-direction: column; }
+      .filters { width: 100%; }
+      .filters input { flex: 1; min-width: 0; }
+      .event-row { align-items: flex-start; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>EventRadar</h1>
+        <p class="subhead">Your registrations, important dates, and event updates in one private dashboard.</p>
+      </div>
+      <div class="actions">
+        <label class="setting"><input id="testMode" type="checkbox"> Test mode</label>
+        <button id="refreshButton" class="button" type="button">Refresh</button>
+        <button id="scanButton" class="button primary" type="button">Scan Gmail now</button>
+      </div>
+    </header>
+    <div id="statusbar" class="statusbar">Loading your event data…</div>
+    <section id="metrics" class="metrics"></section>
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Events</h2>
+          <div class="filters">
+            <input id="searchBox" type="search" placeholder="Search events">
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option>Registered</option><option>Submitted</option><option>Shortlisted</option>
+              <option>Round Upcoming</option><option>Awaiting Results</option>
+              <option>Completed</option><option>Cancelled</option><option>Needs Review</option>
+            </select>
+          </div>
+        </div>
+        <div id="eventList" class="event-list"><div class="empty">Loading…</div></div>
+      </section>
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head"><h2>Recent email updates</h2></div>
+          <div id="timeline" class="timeline"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Sync log</h2></div>
+          <div id="logs" class="logs"></div>
+        </section>
+      </aside>
+    </div>
+    <p class="notice">Dates without a reliable labeled date are not added to Calendar. Test mode disables Calendar writes. Keep this web app deployed for yourself only.</p>
+  </main>
+  <dialog id="editDialog">
+    <form id="editForm">
+      <div class="dialog-head"><h2>Edit event</h2><button class="button small" type="button" id="closeDialog">Close</button></div>
+      <div class="dialog-body"><div id="formFields" class="form-grid"></div></div>
+      <div class="dialog-foot"><button class="button" type="button" id="cancelEdit">Cancel</button><button class="button primary" type="submit">Save changes</button></div>
+    </form>
+  </dialog>
+  <script>
+    const state = { data: null, editing: null };
+    const dateFields = [
+      ['registrationDate', 'Registration date'], ['submissionDeadline', 'Submission deadline'],
+      ['round1Schedule', 'Round 1'], ['round2Schedule', 'Round 2'],
+      ['shortlistingDate', 'Shortlisting / results'], ['finalRoundDate', 'Final round'],
+      ['presentationDate', 'Presentation']
+    ];
+    const timelineFields = dateFields.filter(([key]) => key !== 'registrationDate');
+    const editFields = [
+      ['name', 'Event name'], ['organizer', 'Organizer'], ['category', 'Category'],
+      ['registrationStatus', 'Registration confirmation'], ['status', 'Tracker status'],
+      ['mode', 'Mode'], ['location', 'Location'], ['teamName', 'Team name'],
+      ['website', 'Event website'], ['meetingLink', 'Meeting link'],
+      ...dateFields, ['requiredDocuments', 'Required documents'], ['instructions', 'Instructions']
+    ];
+    const statusChoices = ['Registered', 'Submitted', 'Shortlisted', 'Round Upcoming', 'Awaiting Results', 'Completed', 'Cancelled', 'Needs Review'];
+
+    function el(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+    function callServer(name, ...args) {
+      return new Promise((resolve, reject) => {
+        google.script.run.withSuccessHandler(resolve).withFailureHandler(error => reject(new Error(error.message || String(error))))[name](...args);
+      });
+    }
+    function showStatus(message, error) {
+      const bar = document.getElementById('statusbar');
+      bar.textContent = message;
+      bar.classList.toggle('error', !!error);
+    }
+    function formatDate(value) {
+      if (!value) return '';
+      const date = new Date(value.length === 10 ? value + 'T12:00:00' : value);
+      return isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+    }
+    function upcomingDates(event) {
+      return timelineFields.filter(([key]) => event[key]).map(([key, label]) => ({ key, label, date: event[key] }));
+    }
+    function render() {
+      const data = state.data;
+      if (!data) return;
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const week = new Date(now); week.setDate(now.getDate() + 7);
+      const upcoming = data.events.flatMap(event => upcomingDates(event).map(item => ({ ...item, event })))
+        .filter(item => new Date(item.date + 'T12:00:00') >= now);
+      const eventStageKeys = ['round1Schedule', 'round2Schedule', 'finalRoundDate', 'presentationDate'];
+      const happeningThisWeek = new Set(upcoming.filter(item =>
+        eventStageKeys.includes(item.key) && new Date(item.date + 'T12:00:00') <= week
+      ).map(item => item.event.eventId)).size;
+      const needsAttention = data.events.filter(event => String(event.needsReview) === 'true' || event.status === 'Needs Review');
+      const metricData = [
+        ['Total events', data.events.length],
+        ['Upcoming events', new Set(upcoming.map(item => item.event.eventId)).size],
+        ['Deadlines soon', upcoming.filter(item => item.key === 'submissionDeadline').length],
+        ['Happening this week', happeningThisWeek],
+        ['Needs attention', needsAttention.length],
+        ['Awaiting results', data.events.filter(event => event.status === 'Awaiting Results').length],
+        ['Completed', data.events.filter(event => event.status === 'Completed').length]
+      ];
+      const metrics = document.getElementById('metrics');
+      metrics.replaceChildren(...metricData.map(([label, value]) => {
+        const card = el('div', 'metric');
+        card.append(el('div', 'label', label), el('strong', 'value', String(value)));
+        return card;
+      }));
+      const lastScan = data.sync.lastScan ? formatDate(data.sync.lastScan) + ' ' + new Date(data.sync.lastScan).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'not yet';
+      const stale = !data.sync.lastScan || Date.now() - new Date(data.sync.lastScan).getTime() > 2 * 60 * 60 * 1000;
+      const syncMessage = data.sync.lastError
+        ? 'Last scan failed: ' + data.sync.lastError
+        : (stale ? 'Monitoring may have stopped. Last successful scan: ' + lastScan : 'Last successful scan: ' + lastScan);
+      showStatus(syncMessage + ' · Timezone: ' + data.timezone, !!data.sync.lastError || !!stale);
+      document.getElementById('testMode').checked = String(data.settings.TestMode).toLowerCase() === 'true';
+      renderEvents();
+      renderTimeline();
+      renderLogs();
+    }
+    function renderEvents() {
+      const all = state.data.events;
+      const query = document.getElementById('searchBox').value.toLowerCase().trim();
+      const status = document.getElementById('statusFilter').value;
+      const filtered = all.filter(event => {
+        const text = [event.name, event.organizer, event.category, event.location, event.status].join(' ').toLowerCase();
+        return (!query || text.includes(query)) && (!status || event.status === status);
+      }).sort((a, b) => String(a.submissionDeadline || '9999').localeCompare(String(b.submissionDeadline || '9999')));
+      const list = document.getElementById('eventList');
+      if (!filtered.length) { list.replaceChildren(el('div', 'empty', 'No matching events. Try scanning Gmail or changing your filters.')); return; }
+      list.replaceChildren(...filtered.map(event => {
+        const item = el('article', 'event');
+        const row = el('div', 'event-row');
+        const main = el('div');
+        main.append(el('div', 'event-name', event.name || 'Unnamed event'));
+        const meta = [event.organizer, event.category, event.mode, event.location].filter(Boolean).join(' · ');
+        main.append(el('div', 'event-meta', meta || 'Organizer and event details need review'));
+        const next = upcomingDates(event).sort((a, b) => a.date.localeCompare(b.date))[0];
+        if (next) main.append(el('div', 'event-meta', next.label + ': ' + formatDate(next.date)));
+        if (event.missingInformation) main.append(el('div', 'event-meta', 'Missing: ' + event.missingInformation));
+        const badge = el('span', 'badge' + (event.status === 'Needs Review' ? ' warn' : (event.status === 'Completed' ? ' neutral' : '')), event.status || 'Needs Review');
+        row.append(main, badge);
+        const actions = el('div', 'event-actions');
+        const edit = el('button', 'button small', 'Review / edit');
+        edit.type = 'button'; edit.addEventListener('click', () => openEditor(event));
+        const remove = el('button', 'button small danger', 'Delete record');
+        remove.type = 'button'; remove.addEventListener('click', () => deleteEvent(event));
+        actions.append(edit, remove);
+        item.append(row, actions);
+        return item;
+      }));
+    }
+    function renderTimeline() {
+      const panel = document.getElementById('timeline');
+      const eventsById = new Map(state.data.events.map(event => [event.eventId, event]));
+      const items = state.data.timeline;
+      if (!items.length) { panel.replaceChildren(el('div', 'empty', 'No event emails detected yet.')); return; }
+      panel.replaceChildren(...items.map(item => {
+        const block = el('div', 'timeline-item');
+        const event = eventsById.get(item.eventId);
+        block.append(el('strong', '', event ? event.name : 'Event update'));
+        block.append(el('span', 'muted', formatDate(item.timestamp) + ' · ' + (item.stageSummary || 'Details extracted')));
+        if (item.messageId) {
+          const source = el('a', 'muted', 'Open source email');
+          source.href = 'https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(item.messageId);
+          source.target = '_blank'; source.rel = 'noopener noreferrer';
+          block.append(source);
+        }
+        if (item.conflictsJson && item.conflictsJson !== '[]') block.append(el('div', 'badge warn', 'Conflicting dates — review'));
+        return block;
+      }));
+    }
+    function renderLogs() {
+      const panel = document.getElementById('logs');
+      if (!state.data.logs.length) { panel.replaceChildren(el('div', 'empty', 'No sync log entries.')); return; }
+      panel.replaceChildren(...state.data.logs.map(item => {
+        const row = el('div', 'log-item');
+        row.append(el('strong', '', (item.level || 'INFO') + ' · ' + (item.context || 'system')));
+        row.append(el('div', 'muted', formatDate(item.timestamp) + ' · ' + item.message));
+        return row;
+      }));
+    }
+    function openEditor(event) {
+      state.editing = event;
+      const host = document.getElementById('formFields');
+      const sourceInfo = el('div', 'field full');
+      sourceInfo.append(el('span', '', 'Extraction confidence: ' + Math.round((Number(event.confidence) || 0) * 100) + '%'));
+      sourceInfo.append(el('span', 'muted', 'Missing information: ' + (event.missingInformation || 'None') + ' · Source email IDs: ' + (event.sourceMessageIds || 'Not recorded')));
+      host.replaceChildren(...editFields.map(([key, label]) => {
+        const wrapper = el('label', 'field' + (['requiredDocuments', 'instructions'].includes(key) ? ' full' : ''));
+        wrapper.append(el('span', '', label));
+        let input;
+        if (key === 'status') {
+          input = document.createElement('select');
+          statusChoices.forEach(choice => { const option = document.createElement('option'); option.value = choice; option.textContent = choice; input.append(option); });
+        } else if (dateFields.some(([dateKey]) => dateKey === key)) {
+          input = document.createElement('input'); input.type = 'date';
+        } else if (['requiredDocuments', 'instructions'].includes(key)) {
+          input = document.createElement('textarea');
+        } else {
+          input = document.createElement('input'); input.type = 'text';
+        }
+        input.name = key; input.value = event[key] || '';
+        wrapper.append(input);
+        return wrapper;
+      }));
+      host.prepend(sourceInfo);
+      document.getElementById('editDialog').showModal();
+    }
+    async function refresh() {
+      try {
+        state.data = await callServer('getDashboardData');
+        render();
+      } catch (error) { showStatus(error.message, true); }
+    }
+    async function deleteEvent(event) {
+      if (!confirm('Delete "' + event.name + '" and its saved timeline and EventRadar calendar reminders? Gmail messages will not be changed.')) return;
+      try { await callServer('deleteEventRecord', event.eventId); await refresh(); }
+      catch (error) { showStatus(error.message, true); }
+    }
+
+    document.getElementById('refreshButton').addEventListener('click', refresh);
+    document.getElementById('searchBox').addEventListener('input', renderEvents);
+    document.getElementById('statusFilter').addEventListener('change', renderEvents);
+    document.getElementById('scanButton').addEventListener('click', async event => {
+      const button = event.currentTarget; button.disabled = true; button.textContent = 'Scanning…';
+      showStatus('Scanning Gmail using your configured search rules…');
+      try {
+        const result = await callServer('scanForEventEmails');
+        showStatus('Scan complete. ' + result.processed + ' new message(s) processed.');
+        await refresh();
+      } catch (error) { showStatus(error.message, true); }
+      finally { button.disabled = false; button.textContent = 'Scan Gmail now'; }
+    });
+    document.getElementById('testMode').addEventListener('change', async event => {
+      try { await callServer('setTestMode', event.target.checked); await refresh(); }
+      catch (error) { showStatus(error.message, true); }
+    });
+    document.getElementById('editForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const updates = {};
+      editFields.forEach(([key]) => { updates[key] = event.currentTarget.elements.namedItem(key).value; });
+      try {
+        await callServer('updateEvent', state.editing.eventId, updates);
+        document.getElementById('editDialog').close();
+        await refresh();
+      } catch (error) { showStatus(error.message, true); }
+    });
+    document.getElementById('closeDialog').addEventListener('click', () => document.getElementById('editDialog').close());
+    document.getElementById('cancelEdit').addEventListener('click', () => document.getElementById('editDialog').close());
+    refresh();
+  </script>
+</body>
+</html>
